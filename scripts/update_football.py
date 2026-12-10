@@ -98,6 +98,36 @@ important_teams = [
     "tottenham", "bayern", "dortmund", "juventus", "inter", "milan",
     "napoli", "paris saint-germain", "psg", "atletico", "ajax",
 ]
+
+persian_team_names = {
+    "arsenal": "آرسنال", "real madrid": "رئال مادرید", "dortmund": "دورتموند",
+    "inter": "اینتر", "barça": "بارسلونا", "barcelona": "بارسلونا",
+    "man city": "منچسترسیتی", "manchester city": "منچسترسیتی",
+    "tottenham": "تاتنهام", "chelsea": "چلسی", "liverpool": "لیورپول",
+    "porto": "پورتو", "aston villa": "استون ویلا", "psg": "پاری‌سن‌ژرمن",
+    "bayern": "بایرن مونیخ", "slavia praha": "اسلاویا پراگ",
+    "napoli": "ناپولی", "club brugge": "کلوب بروژ",
+    "man united": "منچستریونایتد", "manchester united": "منچستریونایتد",
+    "rb leipzig": "لایپزیگ", "juventus": "یوونتوس", "milan": "میلان",
+    "atletico madrid": "اتلتیکو مادرید", "atlético madrid": "اتلتیکو مادرید",
+    "real sociedad": "رئال سوسیداد", "athletic": "اتلتیک بیلبائو",
+    "sevilla": "سویا", "villarreal": "ویارئال", "valencia": "والنسیا",
+    "bayer leverkusen": "بایر لورکوزن", "leipzig": "لایپزیگ",
+    "frankfurt": "آینتراخت فرانکفورت", "monaco": "موناکو",
+    "marseille": "مارسی", "lyon": "لیون", "lille": "لیل",
+    "ajax": "آژاکس", "psv": "پی‌اس‌وی آیندهوون", "feyenoord": "فاینورد",
+    "benfica": "بنفیکا", "sporting cp": "اسپورتینگ", "galatasaray": "گالاتاسرای",
+    "celtic": "سلتیک", "newcastle": "نیوکاسل", "brighton": "برایتون",
+    "west ham": "وستهم", "nottingham": "ناتینگهام فارست", "everton": "اورتون",
+    "fulham": "فولام", "crystal palace": "کریستال پالاس", "bournemouth": "بورنموث",
+    "brentford": "برنتفورد", "wolves": "ولورهمپتون", "sunderland": "ساندرلند",
+    "bologna": "بولونیا", "roma": "رم", "lazio": "لاتزیو", "atalanta": "آتالانتا",
+    "fiorentina": "فیورنتینا", "torino": "تورینو", "udinese": "اودینزه",
+    "parma": "پارما", "genoa": "جنوا", "como 1907": "کومو",
+    "toulouse": "تولوز", "nice": "نیس", "lens": "لانس", "rennes": "رن",
+    "strasbourg": "استراسبورگ", "nantes": "نانت", "auxerre": "اوسر",
+}
+persian_digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 result_items = []
 for competition in result["competitions"]:
     for match in competition.get("matches", []):
@@ -110,15 +140,17 @@ for competition in result["competitions"]:
             continue
         home = match.get("homeTeam") or {}
         away = match.get("awayTeam") or {}
-        home_name = home.get("shortName") or home.get("name") or "تیم میزبان"
-        away_name = away.get("shortName") or away.get("name") or "تیم مهمان"
+        home_raw = home.get("shortName") or home.get("name") or "تیم میزبان"
+        away_raw = away.get("shortName") or away.get("name") or "تیم مهمان"
+        home_name = persian_team_names.get(home_raw.lower(), home_raw)
+        away_name = persian_team_names.get(away_raw.lower(), away_raw)
         teams_text = (home_name + " " + away_name).lower()
         importance = sum(2 for team in important_teams if team in teams_text)
         if competition["code"] == "CL":
             importance += 1
         result_items.append({
             "_importance": importance,
-            "title": f"{home_name}  {home_score} - {away_score}  {away_name}",
+            "title": f"{home_name}  {str(home_score).translate(persian_digits)}–{str(away_score).translate(persian_digits)}  {away_name}",
             "summary": f"نتیجهٔ نهایی مسابقه در {competition['name']}.",
             "publishedAt": match.get("utcDate"),
             "source": "فوتبال‌دیتا",
