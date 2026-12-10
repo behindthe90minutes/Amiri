@@ -174,3 +174,5 @@ print(f"Saved data/football.json; fixtures available for {available}/{len(COMPET
 if available == 0:
     print("No competition fixtures could be retrieved; بررسی دسترسی سرویس دریافت داده‌ها.", file=sys.stderr)
     raise SystemExit(1)
+
+# Run daily and on script changes; generated match cards remain Persian.
