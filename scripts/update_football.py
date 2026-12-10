@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch fixtures and standings from football-data.org without exposing the API token."""
+"""دریافت برنامه‌ها و جدول‌های فوتبال بدون نمایش کلید دسترسی."""
 import json
 import os
 import re
@@ -17,12 +17,12 @@ if not TOKEN:
 
 BASE = "https://api.football-data.org/v4"
 COMPETITIONS = [
-    {"code": "PL", "name": "Premier League", "standings": True},
-    {"code": "PD", "name": "La Liga", "standings": True},
-    {"code": "SA", "name": "Serie A", "standings": True},
-    {"code": "BL1", "name": "Bundesliga", "standings": True},
-    {"code": "FL1", "name": "Ligue 1", "standings": True},
-    {"code": "CL", "name": "UEFA Champions League", "standings": False},
+    {"code": "PL", "name": "لیگ برتر انگلیس", "standings": True},
+    {"code": "PD", "name": "لالیگا", "standings": True},
+    {"code": "SA", "name": "سری آ", "standings": True},
+    {"code": "BL1", "name": "بوندس‌لیگا", "standings": True},
+    {"code": "FL1", "name": "لیگ یک فرانسه", "standings": True},
+    {"code": "CL", "name": "لیگ قهرمانان اروپا", "standings": False},
 ]
 
 now = datetime.now(timezone.utc)
@@ -51,52 +51,6 @@ def get_json(path):
         return None, {"status": "network_error", "message": str(exc)[:400]}
 
 
-def fetch_news():
-    """Fetch up to ten Persian football headlines from KhabarOnline RSS."""
-    feeds = [
-        ("خبرآنلاین - فوتبال جهان", "https://www.khabaronline.ir/rss/tp/65"),
-        ("خبرآنلاین - فوتبال ملی", "https://www.khabaronline.ir/rss/tp/64"),
-    ]
-    items, seen = [], set()
-    for source, url in feeds:
-        try:
-            req = Request(url, headers={"User-Agent": "Mozilla/5.0 BehindThe90Minutes/1.0"})
-            with urlopen(req, timeout=20) as response:
-                raw = response.read().decode("utf-8", "replace")
-            # Some feeds prepend whitespace or an XML declaration wrapper.
-            start = raw.find("<rss")
-            if start < 0:
-                start = raw.find("<feed")
-            if start < 0:
-                raise ValueError("RSS/Atom root element was not found")
-            root = ET.fromstring(raw[start:])
-            nodes = root.findall(".//item") or root.findall(".//{*}entry")
-            for node in nodes:
-                title = (node.findtext("title") or "").strip()
-                link_node = node.find("link")
-                link = (link_node.text or "").strip() if link_node is not None else ""
-                if link_node is not None and not link and link_node.attrib:
-                    link = (link_node.attrib.get("href") or "").strip()
-                description = (node.findtext("description") or node.findtext("{*}summary") or "").strip()
-                pub_date = (node.findtext("pubDate") or node.findtext("{*}published") or node.findtext("{*}updated") or "").strip()
-                if not title or not link or link in seen:
-                    continue
-                seen.add(link)
-                summary = re.sub(r"<[^>]+>", " ", description)
-                summary = re.sub(r"\s+", " ", summary).strip()
-                try:
-                    published = parsedate_to_datetime(pub_date).isoformat() if pub_date else None
-                except (TypeError, ValueError):
-                    try:
-                        published = datetime.fromisoformat(pub_date.replace("Z", "+00:00")).isoformat() if pub_date else None
-                    except ValueError:
-                        published = None
-                items.append({"title": title, "summary": summary[:360], "url": link,
-                              "publishedAt": published, "source": source})
-        except Exception as exc:
-            print(f"News feed unavailable ({url}): {exc}", file=sys.stderr)
-    items.sort(key=lambda item: item.get("publishedAt") or "", reverse=True)
-    return items[:10]
 
 result = {
     "source": "Football-Data.org",
@@ -105,7 +59,7 @@ result = {
     "dateFrom": date_from,
     "dateTo": date_to,
     "competitions": [],
-    "news": fetch_news(),
+    "news": [],
 }
 
 for comp in COMPETITIONS:
@@ -136,6 +90,49 @@ for comp in COMPETITIONS:
 
     result["competitions"].append(entry)
 
+
+# Build the ten most important completed-match results for the Persian site.
+important_teams = [
+    "real madrid", "barcelona", "barça", "manchester city", "man city",
+    "manchester united", "man united", "liverpool", "arsenal", "chelsea",
+    "tottenham", "bayern", "dortmund", "juventus", "inter", "milan",
+    "napoli", "paris saint-germain", "psg", "atletico", "ajax",
+]
+result_items = []
+for competition in result["competitions"]:
+    for match in competition.get("matches", []):
+        if match.get("status") != "FINISHED":
+            continue
+        score = match.get("score") or {}
+        full_time = score.get("fullTime") or score.get("regularTime") or {}
+        home_score, away_score = full_time.get("home"), full_time.get("away")
+        if home_score is None or away_score is None:
+            continue
+        home = match.get("homeTeam") or {}
+        away = match.get("awayTeam") or {}
+        home_name = home.get("shortName") or home.get("name") or "تیم میزبان"
+        away_name = away.get("shortName") or away.get("name") or "تیم مهمان"
+        teams_text = (home_name + " " + away_name).lower()
+        importance = sum(2 for team in important_teams if team in teams_text)
+        if competition["code"] == "CL":
+            importance += 1
+        result_items.append({
+            "_importance": importance,
+            "title": f"{home_name}  {home_score} - {away_score}  {away_name}",
+            "summary": f"نتیجهٔ نهایی مسابقه در {competition['name']}.",
+            "publishedAt": match.get("utcDate"),
+            "source": "فوتبال‌دیتا",
+            "url": result["sourceUrl"],
+        })
+result_items.sort(
+    key=lambda item: (item["_importance"], item.get("publishedAt") or ""),
+    reverse=True,
+)
+result["news"] = [
+    {key: value for key, value in item.items() if key != "_importance"}
+    for item in result_items[:10]
+]
+
 os.makedirs("data", exist_ok=True)
 with open("data/football.json", "w", encoding="utf-8") as file:
     json.dump(result, file, ensure_ascii=False, separators=(",", ":"))
@@ -143,5 +140,5 @@ with open("data/football.json", "w", encoding="utf-8") as file:
 available = sum(1 for c in result["competitions"] if c["matchesAvailable"])
 print(f"Saved data/football.json; fixtures available for {available}/{len(COMPETITIONS)} competitions.")
 if available == 0:
-    print("No competition fixtures could be retrieved; check API plan/token.", file=sys.stderr)
+    print("No competition fixtures could be retrieved; بررسی دسترسی سرویس دریافت داده‌ها.", file=sys.stderr)
     raise SystemExit(1)
