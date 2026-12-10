@@ -25,7 +25,7 @@
 .standings-toggle span:first-child{font-size:16px}
 .standings-card .table-wrap{display:none;margin-top:12px}.standings-card.expanded .table-wrap{display:block}
 
-.match-summary{font-size:11px;color:#c9c9c9;margin:10px 0 12px;line-height:2}.match-details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;gap:12px}.match-detail h4{font-size:11px;color:var(--gold);margin:0 0 6px}.event-list{list-style:none;padding:0;margin:0;display:grid;gap:5px}.event-list li,.event-empty{font-size:10px;color:#bbb;margin:0;line-height:1.9}.event-minute{color:var(--gold);font-weight:800;direction:ltr;display:inline-block}.event-team{color:var(--muted)}
+.match-summary{font-size:11px;color:#c9c9c9;margin:10px 0 12px;line-height:2}.news-clickable{cursor:pointer}.news-clickable:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.news-clickable .read{display:inline-block}.modalbox{max-height:85vh;overflow:auto}.detail-score{font-size:25px;font-weight:900;color:var(--gold);margin:12px 0;direction:rtl}.detail-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.detail-meta div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px;font-size:11px;color:var(--muted)}.detail-meta strong{display:block;color:var(--text);font-size:12px}.detail-source{display:inline-block;margin-top:12px;color:var(--gold);font-size:12px}.match-details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;gap:12px}.match-detail h4{font-size:11px;color:var(--gold);margin:0 0 6px}.event-list{list-style:none;padding:0;margin:0;display:grid;gap:5px}.event-list li,.event-empty{font-size:10px;color:#bbb;margin:0;line-height:1.9}.event-minute{color:var(--gold);font-weight:800;direction:ltr;display:inline-block}.event-team{color:var(--muted)}
 @media(max-width:800px){.competition-list,.standings-list{grid-template-columns:1fr}}
 </style></head>
 <body>
@@ -70,6 +70,23 @@ function toggleStandings(button){
   const expanded=card.classList.toggle('expanded');
   button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
 }
+function openMatchDetails(newsItem, match){
+  const title=newsItem?.title||'جزئیات مسابقه';
+  const home=match?.homeTeam?.shortName||match?.homeTeam?.name||'';
+  const away=match?.awayTeam?.shortName||match?.awayTeam?.name||'';
+  const full=match?.score?.fullTime;
+  const half=match?.score?.halfTime;
+  const score=full&&full.home!=null&&full.away!=null?full.home+' - '+full.away:'نتیجه ثبت نشده';
+  const winner=match?.score?.winner==='HOME_TEAM'?'برد '+home:match?.score?.winner==='AWAY_TEAM'?'برد '+away:match?.score?.winner==='DRAW'?'مساوی':'ثبت نشده';
+  const comp=match?.competition?.name||'رقابت ثبت نشده';
+  const referee=(match?.referees||[]).find(x=>x.type==='REFEREE')?.name||'در داده موجود نیست';
+  const meta=[['رقابت',comp],['تاریخ مسابقه',faDate(match?.utcDate||newsItem?.publishedAt)],['مرحله / هفته',match?.matchday?'هفته '+match.matchday:(match?.stage||'ثبت نشده')],['نتیجه نیمه اول',half&&half.home!=null&&half.away!=null?half.home+' - '+half.away:'در داده موجود نیست'],['نتیجه نهایی',score],['جمع‌بندی نتیجه',winner],['داور',referee]];
+  $('#modalTitle').textContent=title;
+  $('#modalText').textContent=newsItem?.summary||'اطلاعات ثبت‌شدهٔ این مسابقه در سامانه داده فوتبال.';
+  const box=$('#modalText');
+  box.insertAdjacentHTML('afterend','<div class="detail-score">'+esc(home)+'　'+esc(score)+'　'+esc(away)+'</div><div class="detail-meta">'+meta.map(x=>'<div>'+esc(x[0])+'<strong>'+esc(x[1])+'</strong></div>').join('')+'</div><p class="event-empty">اطلاعات گل‌زنان و رویدادهای دقیقه‌ای برای این مسابقه در دادهٔ فعلی موجود نیست؛ بنابراین جزئیات تأییدنشده نمایش داده نمی‌شود.</p><a class="detail-source" href="https://www.football-data.org/" target="_blank" rel="noopener">مشاهده منبع دادهٔ مسابقه ↗</a>');
+  $('#modal').classList.add('show');
+}
 function renderNews(items){
   const root=$('#footballNews');
   if(!root)return;
@@ -85,8 +102,13 @@ function renderNews(items){
     const bookingRows=!n.bookingsAvailable
       ? '<p class="event-empty">منبع دادهٔ فعلی، اطلاعات کارت‌های این مسابقه را ارائه نمی‌کند.</p>'
       : '<div class="match-detail"><h4>کارت زرد</h4>'+(yellow.length?'<ul class="event-list">'+yellow.map(b=>'<li>🟨 '+esc(b.player||'بازیکن نامشخص')+' <span class="event-team">('+esc(b.team||'')+')</span> · '+minute(b)+'</li>').join('')+'</ul>':'<p class="event-empty">کارت زردی ثبت نشد.</p>')+'</div><div class="match-detail"><h4>کارت قرمز</h4>'+(red.length?'<ul class="event-list">'+red.map(b=>'<li>🟥 '+esc(b.player||'بازیکن نامشخص')+' <span class="event-team">('+esc(b.team||'')+')</span> · '+minute(b)+(b.card==='YELLOW_RED'?' · اخراج با کارت زرد دوم':'')+'</li>').join('')+'</ul>':'<p class="event-empty">کارت قرمزی ثبت نشد.</p>')+'</div>';
-    return '<article class="news"><div class="cover"><span class="symbol">⚽</span><span class="tag">نتیجهٔ بازی</span></div><div class="newsbody"><div class="meta"><span>'+faDate(n.publishedAt)+'</span></div><h3>'+esc(n.title)+'</h3><p class="match-summary">'+esc(n.summary||'شرح اطلاعات ثبت‌شدهٔ این مسابقه در ادامه آمده است.')+'</p><div class="match-details">'+bookingRows+'</div></div></article>';
+    return '<article class="news news-clickable" role="button" tabindex="0" aria-label="مشاهده جزئیات '+esc(n.title)+'" data-match-id="'+esc(n.matchId)+'"><div class="cover"><span class="symbol">⚽</span><span class="tag">برای جزئیات کلیک کن</span></div><div class="newsbody"><div class="meta"><span>'+faDate(n.publishedAt)+'</span></div><h3>'+esc(n.title)+'</h3><p class="match-summary">'+esc(n.summary||'برای مشاهده جزئیات بیشتر این مسابقه را انتخاب کن.')+'</p><div class="cardactions"><span class="read">مشاهده گزارش کامل ←</span></div></div></article>';
   }).join('');
+  root.querySelectorAll('.news-clickable').forEach(card=>{
+    const open=()=>{const id=Number(card.dataset.matchId);const item=items.find(x=>Number(x.matchId)===id);let match=null;for(const comp of window.footballData?.competitions||[]){match=(comp.matches||[]).find(x=>Number(x.id)===id);if(match)break;}openMatchDetails(item,match);};
+    card.addEventListener('click',open);
+    card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+  });
 }
 async function loadFootball(){
   const tablesRoot=$('#competitionStandings');
@@ -94,6 +116,7 @@ async function loadFootball(){
     const response=await fetch('./data/football.json?ts='+Date.now(),{cache:'no-store'});
     if(!response.ok)throw new Error('اطلاعات جدول‌ها در دسترس نیست.');
     const data=await response.json();
+    window.footballData=data;
     renderNews(data.news||[]);
     const featured=$('#featuredMatch');
     if(featured){const match=(data.news||[])[0];featured.textContent=match?('بازی مهم: '+match.title):'هنوز بازی مهمی برای نمایش ثبت نشده است.';}
