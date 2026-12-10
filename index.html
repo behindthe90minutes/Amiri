@@ -38,14 +38,14 @@
 </div></header>
 <main id="home">
 <section class="hero wrap"><div class="eyebrow">فوتبال • داستان‌ها • تحلیل‌ها</div><h1>فوتبال، فراتر از <span>۹۰ دقیقه</span></h1><p>پشت نود دقیقه؛ فوتبال، فراتر از ۹۰ دقیقه! هر بازی، یک داستان پنهان دارد. اینجا خبرها، تحلیل‌ها، نقل‌وانتقالات و داستان‌های فوتبال را دنبال می‌کنی.</p><div class="actions"><a class="primary" href="#news">مطالعه آخرین مطالب</a><a class="secondary" href="#leagues">مشاهده جدول‌ها</a></div></section>
-<div class="ticker"><div class="wrap tickerin"><span class="live">● مرکز فوتبال</span><span class="tickertext">۱۰ نتیجهٔ مهم فوتبال و جدول لیگ‌ها، یک‌جا.</span></div></div>
+<div class="ticker"><div class="wrap tickerin"><span class="live">● مرکز فوتبال</span><span class="tickertext" id="featuredMatch">در حال نمایش آخرین نتیجهٔ مهم فوتبال</span></div></div>
 
 <section class="section wrap" id="leagues">
   <div class="sectionhead"><div><div class="eyebrow">جدول لیگ‌ها</div><h2>جدول لیگ‌ها</h2><p>با انتخاب نام هر لیگ، جدول کامل همان لیگ نمایش داده می‌شود.</p></div></div>
   <div id="competitionStandings" class="standings-list"></div>
 </section>
 
-<section class="section wrap" id="news"><div class="sectionhead"><div><div class="eyebrow">نتایج مهم بازی‌ها</div><h2>۱۰ نتیجهٔ مهم فوتبال</h2><p>نتیجهٔ بازی‌های مهم از رقابت‌های فوتبال</p></div></div>
+<section class="section wrap" id="news"><div class="sectionhead"><div><div class="eyebrow">تازه‌ترین رویدادها</div><h2>اخبار فوتبال</h2><p>خبرها و رویدادهای مهم فوتبال</p></div></div>
 <div class="newsgrid" id="footballNews"></div></section>
 <section class="section wrap" id="about"><div class="banner"><div><div class="eyebrow">درباره ما</div><h2>هر بازی، یک داستان پنهان دارد.</h2><p>برای دنبال کردن تازه‌ترین خبرها و گزارش‌ها، به کانال رسمی ما بپیوند.</p></div></div></section>
 <section class="section wrap" id="contact"><div class="sectionhead"><div><div class="eyebrow">ارتباط با ما</div><h2>ارتباط با ما</h2><p>برای ارتباط با سردبیر پشت نود دقیقه یا دنبال کردن کانال رسمی، از راه‌های زیر استفاده کن.</p></div><div class="actions"><a class="primary" href="https://t.me/AmiriAI7" target="_blank" rel="noopener">ارتباط با سردبیر پشت نود دقیقه</a><a class="secondary" href="https://t.me/Behindthe90Minutes" target="_blank" rel="noopener">کانال تلگرام</a></div></div></section>
@@ -87,6 +87,8 @@ async function loadFootball(){
     if(!response.ok)throw new Error('اطلاعات جدول‌ها در دسترس نیست.');
     const data=await response.json();
     renderNews(data.news||[],data.sourceUrl||'https://www.football-data.org/');
+    const featured=$('#featuredMatch');
+    if(featured){const match=(data.news||[])[0];featured.textContent=match?('نتیجهٔ مهم: '+match.title):'هنوز نتیجهٔ مهمی برای نمایش ثبت نشده است.';}
     tablesRoot.innerHTML='';
     let tableCount=0;
     for(const comp of (data.competitions||[])){
