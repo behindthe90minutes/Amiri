@@ -2,8 +2,11 @@
 """Fetch fixtures and standings from football-data.org without exposing the API token."""
 import json
 import os
+import re
 import sys
 import time
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -48,6 +51,40 @@ def get_json(path):
         return None, {"status": "network_error", "message": str(exc)[:400]}
 
 
+def fetch_news():
+    """Fetch up to ten Persian football headlines from public RSS feeds."""
+    feeds = [
+        ("سرپوش", "https://www.sarpoosh.com/rss/football.xml"),
+        ("سرپوش", "https://www.sarpoosh.com/rss/football-world.xml"),
+    ]
+    items, seen = [], set()
+    for source, url in feeds:
+        try:
+            req = Request(url, headers={"User-Agent": "BehindThe90Minutes/1.0"})
+            with urlopen(req, timeout=20) as response:
+                root = ET.fromstring(response.read())
+            for node in root.findall(".//item"):
+                title = (node.findtext("title") or "").strip()
+                link = (node.findtext("link") or "").strip()
+                description = (node.findtext("description") or "").strip()
+                pub_date = (node.findtext("pubDate") or "").strip()
+                if not title or not link or link in seen:
+                    continue
+                seen.add(link)
+                summary = re.sub(r"<[^>]+>", " ", description)
+                summary = re.sub(r"\s+", " ", summary).strip()
+                try:
+                    published = parsedate_to_datetime(pub_date).isoformat() if pub_date else None
+                except (TypeError, ValueError):
+                    published = None
+                items.append({"title": title, "summary": summary[:360], "url": link,
+                              "publishedAt": published, "source": source})
+        except Exception as exc:
+            print(f"News feed unavailable ({url}): {exc}", file=sys.stderr)
+    items.sort(key=lambda item: item.get("publishedAt") or "", reverse=True)
+    return items[:10]
+
+
 result = {
     "source": "Football-Data.org",
     "sourceUrl": "https://www.football-data.org/",
@@ -55,6 +92,7 @@ result = {
     "dateFrom": date_from,
     "dateTo": date_to,
     "competitions": [],
+    "news": fetch_news(),
 }
 
 for comp in COMPETITIONS:
