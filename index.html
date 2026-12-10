@@ -84,6 +84,7 @@ function openMatchDetails(newsItem, match){
   $('#modalTitle').textContent=title;
   $('#modalText').textContent=newsItem?.summary||'اطلاعات ثبت‌شدهٔ این مسابقه در سامانه داده فوتبال.';
   const box=$('#modalText');
+  document.querySelectorAll('#modal .detail-score,#modal .detail-meta,#modal .event-empty,#modal .detail-source').forEach(el=>el.remove());
   box.insertAdjacentHTML('afterend','<div class="detail-score">'+esc(home)+'　'+esc(score)+'　'+esc(away)+'</div><div class="detail-meta">'+meta.map(x=>'<div>'+esc(x[0])+'<strong>'+esc(x[1])+'</strong></div>').join('')+'</div><p class="event-empty">اطلاعات گل‌زنان و رویدادهای دقیقه‌ای برای این مسابقه در دادهٔ فعلی موجود نیست؛ بنابراین جزئیات تأییدنشده نمایش داده نمی‌شود.</p><a class="detail-source" href="https://www.football-data.org/" target="_blank" rel="noopener">مشاهده منبع دادهٔ مسابقه ↗</a>');
   $('#modal').classList.add('show');
 }
