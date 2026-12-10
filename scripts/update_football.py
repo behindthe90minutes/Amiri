@@ -52,22 +52,33 @@ def get_json(path):
 
 
 def fetch_news():
-    """Fetch up to ten Persian football headlines from public RSS feeds."""
+    """Fetch up to ten Persian football headlines from KhabarOnline RSS."""
     feeds = [
-        ("سرپوش", "https://www.sarpoosh.com/rss/football.xml"),
-        ("سرپوش", "https://www.sarpoosh.com/rss/football-world.xml"),
+        ("خبرآنلاین - فوتبال جهان", "https://www.khabaronline.ir/rss/tp/65"),
+        ("خبرآنلاین - فوتبال ملی", "https://www.khabaronline.ir/rss/tp/64"),
     ]
     items, seen = [], set()
     for source, url in feeds:
         try:
-            req = Request(url, headers={"User-Agent": "BehindThe90Minutes/1.0"})
+            req = Request(url, headers={"User-Agent": "Mozilla/5.0 BehindThe90Minutes/1.0"})
             with urlopen(req, timeout=20) as response:
-                root = ET.fromstring(response.read())
-            for node in root.findall(".//item"):
+                raw = response.read().decode("utf-8", "replace")
+            # Some feeds prepend whitespace or an XML declaration wrapper.
+            start = raw.find("<rss")
+            if start < 0:
+                start = raw.find("<feed")
+            if start < 0:
+                raise ValueError("RSS/Atom root element was not found")
+            root = ET.fromstring(raw[start:])
+            nodes = root.findall(".//item") or root.findall(".//{*}entry")
+            for node in nodes:
                 title = (node.findtext("title") or "").strip()
-                link = (node.findtext("link") or "").strip()
-                description = (node.findtext("description") or "").strip()
-                pub_date = (node.findtext("pubDate") or "").strip()
+                link_node = node.find("link")
+                link = (link_node.text or "").strip() if link_node is not None else ""
+                if link_node is not None and not link and link_node.attrib:
+                    link = (link_node.attrib.get("href") or "").strip()
+                description = (node.findtext("description") or node.findtext("{*}summary") or "").strip()
+                pub_date = (node.findtext("pubDate") or node.findtext("{*}published") or node.findtext("{*}updated") or "").strip()
                 if not title or not link or link in seen:
                     continue
                 seen.add(link)
@@ -76,14 +87,16 @@ def fetch_news():
                 try:
                     published = parsedate_to_datetime(pub_date).isoformat() if pub_date else None
                 except (TypeError, ValueError):
-                    published = None
+                    try:
+                        published = datetime.fromisoformat(pub_date.replace("Z", "+00:00")).isoformat() if pub_date else None
+                    except ValueError:
+                        published = None
                 items.append({"title": title, "summary": summary[:360], "url": link,
                               "publishedAt": published, "source": source})
         except Exception as exc:
             print(f"News feed unavailable ({url}): {exc}", file=sys.stderr)
     items.sort(key=lambda item: item.get("publishedAt") or "", reverse=True)
     return items[:10]
-
 
 result = {
     "source": "Football-Data.org",
