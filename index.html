@@ -82,14 +82,14 @@ function renderNews(items){
     const bookings=n.bookings||[];
     const minute=e=>e.minute!=null?esc(e.minute)+(e.injuryTime!=null?'+'+esc(e.injuryTime):'')+'\u2032':'زمان نامشخص';
     const goalRows=!n.goalsAvailable
-      ? '<p class="event-empty">جزئیات گل‌زنان در داده‌های فعلی ثبت نشده است.</p>'
+      ? '<p class="event-empty">منبع دادهٔ فعلی، نام گل‌زنان این مسابقه را ارائه نمی‌کند.</p>'
       : goals.length
         ? '<ul class="event-list">'+goals.map(g=>'<li><span class="event-minute">'+minute(g)+'</span> · '+esc(g.scorer||'گل‌زن نامشخص')+' <span class="event-team">('+esc(g.team||'')+')</span>'+(g.assist?' — پاس گل: '+esc(g.assist):'')+(g.type==='PENALTY'?' · پنالتی':g.type==='OWN'?' · گل‌به‌خودی':'')+'</li>').join('')+'</ul>'
         : '<p class="event-empty">گلی در این مسابقه ثبت نشد.</p>';
     const yellow=bookings.filter(b=>b.card==='YELLOW');
     const red=bookings.filter(b=>b.card==='RED'||b.card==='YELLOW_RED');
     const bookingRows=!n.bookingsAvailable
-      ? '<p class="event-empty">جزئیات کارت‌ها در داده‌های فعلی ثبت نشده است.</p>'
+      ? '<p class="event-empty">منبع دادهٔ فعلی، اطلاعات کارت‌های این مسابقه را ارائه نمی‌کند.</p>'
       : '<div class="match-detail"><h4>کارت زرد</h4>'+(yellow.length?'<ul class="event-list">'+yellow.map(b=>'<li>🟨 '+esc(b.player||'بازیکن نامشخص')+' <span class="event-team">('+esc(b.team||'')+')</span> · '+minute(b)+'</li>').join('')+'</ul>':'<p class="event-empty">کارت زردی ثبت نشد.</p>')+'</div><div class="match-detail"><h4>کارت قرمز</h4>'+(red.length?'<ul class="event-list">'+red.map(b=>'<li>🟥 '+esc(b.player||'بازیکن نامشخص')+' <span class="event-team">('+esc(b.team||'')+')</span> · '+minute(b)+(b.card==='YELLOW_RED'?' · اخراج با کارت زرد دوم':'')+'</li>').join('')+'</ul>':'<p class="event-empty">کارت قرمزی ثبت نشد.</p>')+'</div>';
     return '<article class="news"><div class="cover"><span class="symbol">⚽</span><span class="tag">نتیجهٔ بازی</span></div><div class="newsbody"><div class="meta"><span>'+faDate(n.publishedAt)+'</span></div><h3>'+esc(n.title)+'</h3><p class="match-summary">'+esc(n.summary||'شرح اطلاعات ثبت‌شدهٔ این مسابقه در ادامه آمده است.')+'</p><div class="match-details"><div class="match-detail"><h4>گل‌زنان و لحظه‌های گل</h4>'+goalRows+'</div>'+bookingRows+'</div></div></article>';
   }).join('');
