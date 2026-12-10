@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "20 6 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/update_football.py"
+      - ".github/workflows/update-football.yml"
 
 permissions:
   contents: write
@@ -33,7 +38,7 @@ jobs:
             exit 0
           fi
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+users.noreply.github.com"
           git add data/football.json
           git commit -m "Update football fixtures and standings"
           git push
