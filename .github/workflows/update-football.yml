@@ -41,4 +41,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+users.noreply.github.com"
           git commit -m "Update football fixtures and standings"
+          git pull --rebase origin main
           git push
