@@ -31,15 +31,18 @@ date_to = (now + timedelta(days=14)).date().isoformat()
 last_request = 0.0
 
 
-def get_json(path):
+def get_json(path, unfold_details=False):
     global last_request
     wait = 6.5 - (time.monotonic() - last_request)
     if wait > 0:
         time.sleep(wait)
-    req = Request(
-        BASE + path,
-        headers={"X-Auth-Token": TOKEN, "User-Agent": "BehindThe90Minutes/1.0"},
-    )
+    headers = {"X-Auth-Token": TOKEN, "User-Agent": "BehindThe90Minutes/1.0"}
+    if unfold_details:
+        headers.update({
+            "X-Unfold-Goals": "true",
+            "X-Unfold-Bookings": "true",
+        })
+    req = Request(BASE + path, headers=headers)
     last_request = time.monotonic()
     try:
         with urlopen(req, timeout=25) as response:
@@ -73,7 +76,7 @@ for comp in COMPETITIONS:
         "errors": {},
     }
     query = f"?dateFrom={date_from}&dateTo={date_to}"
-    payload, error = get_json(f"/competitions/{comp['code']}/matches{query}")
+    payload, error = get_json(f"/competitions/{comp['code']}/matches{query}", unfold_details=True)
     if payload is not None:
         entry["matches"] = payload.get("matches", [])
         entry["matchesAvailable"] = True
@@ -148,13 +151,79 @@ for competition in result["competitions"]:
         importance = sum(2 for team in important_teams if team in teams_text)
         if competition["code"] == "CL":
             importance += 1
+        goals_available = "goals" in match
+        bookings_available = "bookings" in match
+        goal_events = []
+        for event in (match.get("goals") or []):
+            scorer = event.get("scorer") or {}
+            assist = event.get("assist") or {}
+            event_team = event.get("team") or {}
+            team_name = home_name if event_team.get("id") == home.get("id") else away_name
+            minute = event.get("minute")
+            injury = event.get("injuryTime")
+            minute_text = str(minute) if minute is not None else "?"
+            if injury is not None:
+                minute_text += f"+{injury}"
+            goal_events.append({
+                "minute": minute_text.translate(persian_digits),
+                "scorer": scorer.get("name") or "نامشخص",
+                "team": team_name,
+                "assist": assist.get("name") or None,
+                "type": event.get("type") or "REGULAR",
+            })
+
+        booking_events = []
+        for event in (match.get("bookings") or []):
+            player = event.get("player") or {}
+            event_team = event.get("team") or {}
+            team_name = home_name if event_team.get("id") == home.get("id") else away_name
+            minute = event.get("minute")
+            injury = event.get("injuryTime")
+            minute_text = str(minute) if minute is not None else "?"
+            if injury is not None:
+                minute_text += f"+{injury}"
+            card_value = str(event.get("card") or "").upper()
+            if card_value in ("YELLOW", "YELLOW_CARD"):
+                card_type = "YELLOW"
+            elif card_value in ("RED", "YELLOW_RED", "YELLOW_RED_CARD"):
+                card_type = "RED" if card_value == "RED" else "YELLOW_RED"
+            else:
+                card_type = card_value
+            booking_events.append({
+                "minute": minute_text.translate(persian_digits),
+                "player": player.get("name") or "نامشخص",
+                "team": team_name,
+                "card": card_type,
+            })
+
+        yellow_count = sum(1 for event in booking_events if event["card"] == "YELLOW")
+        red_count = sum(1 for event in booking_events if event["card"] in ("RED", "YELLOW_RED"))
+        summary = (
+            f"این دیدار از رقابت‌های {competition['name']} با نتیجهٔ نهایی "
+            f"{home_name} {str(home_score).translate(persian_digits)}–"
+            f"{str(away_score).translate(persian_digits)} {away_name} به پایان رسید."
+        )
+        if goals_available:
+            if goal_events:
+                summary += f" در این مسابقه {str(len(goal_events)).translate(persian_digits)} گل ثبت شد."
+            else:
+                summary += " در این مسابقه گلی ثبت نشد."
+        if bookings_available:
+            summary += (
+                f" داور {str(yellow_count).translate(persian_digits)} کارت زرد و "
+                f"{str(red_count).translate(persian_digits)} کارت قرمز یا اخراج با کارت زرد دوم نشان داد."
+            )
+
         result_items.append({
             "_importance": importance,
+            "matchId": match.get("id"),
             "title": f"{home_name}  {str(home_score).translate(persian_digits)}–{str(away_score).translate(persian_digits)}  {away_name}",
-            "summary": f"نتیجهٔ نهایی مسابقه در {competition['name']}.",
+            "summary": summary,
             "publishedAt": match.get("utcDate"),
-            "source": "فوتبال‌دیتا",
-            "url": result["sourceUrl"],
+            "goalsAvailable": goals_available,
+            "bookingsAvailable": bookings_available,
+            "goals": goal_events,
+            "bookings": booking_events,
         })
 result_items.sort(
     key=lambda item: (item["_importance"], item.get("publishedAt") or ""),
