@@ -217,11 +217,6 @@ for competition in result["competitions"]:
         result_items.append({
             "_importance": importance,
             "matchId": match.get("id"),
-            "homeName": home_name,
-            "awayName": away_name,
-            "competitionName": competition["name"],
-            "homeScore": home_score,
-            "awayScore": away_score,
             "title": f"{home_name}  {str(home_score).translate(persian_digits)}–{str(away_score).translate(persian_digits)}  {away_name}",
             "summary": summary,
             "publishedAt": match.get("utcDate"),
@@ -235,115 +230,10 @@ result_items.sort(
     reverse=True,
 )
 
-# Fetch the full Match resource for each selected result. The list resource
-# may omit event details even when unfold headers are accepted.
-detail_successes = 0
-for item in result_items[:10]:
-    if item.get("goalsAvailable") and item.get("bookingsAvailable"):
-        detail_successes += 1
-        continue
-    detail_match, detail_error = get_json(
-        f"/matches/{item['matchId']}", unfold_details=True
-    )
-    if detail_match is None:
-        continue
-
-    home_detail = detail_match.get("homeTeam") or {}
-    away_detail = detail_match.get("awayTeam") or {}
-    home_id = home_detail.get("id")
-    away_id = away_detail.get("id")
-
-    if "goals" in detail_match:
-        item["goalsAvailable"] = True
-        item["goals"] = []
-        for event in (detail_match.get("goals") or []):
-            scorer = event.get("scorer") or {}
-            assist = event.get("assist") or {}
-            event_team = event.get("team") or {}
-            if event_team.get("id") == home_id:
-                event_team_name = item["homeName"]
-            elif event_team.get("id") == away_id:
-                event_team_name = item["awayName"]
-            else:
-                event_team_name = event_team.get("name") or "تیم نامشخص"
-            minute = event.get("minute")
-            injury = event.get("injuryTime")
-            minute_text = str(minute) if minute is not None else "?"
-            if injury is not None:
-                minute_text += f"+{injury}"
-            item["goals"].append({
-                "minute": minute_text.translate(persian_digits),
-                "scorer": scorer.get("name") or "نامشخص",
-                "team": event_team_name,
-                "assist": assist.get("name") or None,
-                "type": event.get("type") or "REGULAR",
-            })
-
-    if "bookings" in detail_match:
-        item["bookingsAvailable"] = True
-        item["bookings"] = []
-        for event in (detail_match.get("bookings") or []):
-            player = event.get("player") or {}
-            event_team = event.get("team") or {}
-            if event_team.get("id") == home_id:
-                event_team_name = item["homeName"]
-            elif event_team.get("id") == away_id:
-                event_team_name = item["awayName"]
-            else:
-                event_team_name = event_team.get("name") or "تیم نامشخص"
-            minute = event.get("minute")
-            injury = event.get("injuryTime")
-            minute_text = str(minute) if minute is not None else "?"
-            if injury is not None:
-                minute_text += f"+{injury}"
-            card_value = str(event.get("card") or "").upper()
-            if card_value in ("YELLOW", "YELLOW_CARD"):
-                card_type = "YELLOW"
-            elif card_value in ("RED", "YELLOW_RED", "YELLOW_RED_CARD"):
-                card_type = "RED" if card_value == "RED" else "YELLOW_RED"
-            else:
-                card_type = card_value
-            item["bookings"].append({
-                "minute": minute_text.translate(persian_digits),
-                "player": player.get("name") or "نامشخص",
-                "team": event_team_name,
-                "card": card_type,
-            })
-
-    summary = (
-        f"این دیدار از رقابت‌های {item['competitionName']} با نتیجهٔ نهایی "
-        f"{item['homeName']} {str(item['homeScore']).translate(persian_digits)}–"
-        f"{str(item['awayScore']).translate(persian_digits)} {item['awayName']} به پایان رسید."
-    )
-    if item.get("goalsAvailable"):
-        count = len(item.get("goals") or [])
-        summary += (
-            f" در این مسابقه {str(count).translate(persian_digits)} گل ثبت شد."
-            if count else " در این مسابقه گلی ثبت نشد."
-        )
-    if item.get("bookingsAvailable"):
-        yellow_count = sum(1 for event in item.get("bookings", []) if event["card"] == "YELLOW")
-        red_count = sum(1 for event in item.get("bookings", []) if event["card"] in ("RED", "YELLOW_RED"))
-        summary += (
-            f" داور {str(yellow_count).translate(persian_digits)} کارت زرد و "
-            f"{str(red_count).translate(persian_digits)} کارت قرمز یا اخراج با کارت زرد دوم نشان داد."
-        )
-    item["summary"] = summary
-    if item.get("goalsAvailable") or item.get("bookingsAvailable"):
-        detail_successes += 1
-
-print(f"Full match details available for {detail_successes}/{min(10, len(result_items))} selected results.")
 result["news"] = [
-    {
-        key: value for key, value in item.items()
-        if key not in (
-            "_importance", "homeName", "awayName", "competitionName",
-            "homeScore", "awayScore",
-        )
-    }
+    {key: value for key, value in item.items() if key != "_importance"}
     for item in result_items[:10]
 ]
-
 os.makedirs("data", exist_ok=True)
 with open("data/football.json", "w", encoding="utf-8") as file:
     json.dump(result, file, ensure_ascii=False, separators=(",", ":"))
