@@ -144,7 +144,7 @@ for competition in result["competitions"]:
         away_raw = away.get("shortName") or away.get("name") or "تیم مهمان"
         home_name = persian_team_names.get(home_raw.lower(), home_raw)
         away_name = persian_team_names.get(away_raw.lower(), away_raw)
-        teams_text = (home_name + " " + away_name).lower()
+        teams_text = (home_raw + " " + away_raw).lower()
         importance = sum(2 for team in important_teams if team in teams_text)
         if competition["code"] == "CL":
             importance += 1
