@@ -78,47 +78,11 @@ function renderNews(items){
     return;
   }
   root.innerHTML=items.slice(0,10).map(n=>{
-    const goals=n.goals||[];
     const bookings=n.bookings||[];
     const minute=e=>e.minute!=null?esc(e.minute)+(e.injuryTime!=null?'+'+esc(e.injuryTime):'')+'\u2032':'زمان نامشخص';
-    const goalRows=!n.goalsAvailable
-      ? '<p class="event-empty">منبع دادهٔ فعلی، نام گل‌زنان این مسابقه را ارائه نمی‌کند.</p>'
-      : goals.length
-        ? '<ul class="event-list">'+goals.map(g=>'<li><span class="event-minute">'+minute(g)+'</span> · '+esc(g.scorer||'گل‌زن نامشخص')+' <span class="event-team">('+esc(g.team||'')+')</span>'+(g.assist?' — پاس گل: '+esc(g.assist):'')+(g.type==='PENALTY'?' · پنالتی':g.type==='OWN'?' · گل‌به‌خودی':'')+'</li>').join('')+'</ul>'
-        : '<p class="event-empty">گلی در این مسابقه ثبت نشد.</p>';
     const yellow=bookings.filter(b=>b.card==='YELLOW');
     const red=bookings.filter(b=>b.card==='RED'||b.card==='YELLOW_RED');
     const bookingRows=!n.bookingsAvailable
       ? '<p class="event-empty">منبع دادهٔ فعلی، اطلاعات کارت‌های این مسابقه را ارائه نمی‌کند.</p>'
       : '<div class="match-detail"><h4>کارت زرد</h4>'+(yellow.length?'<ul class="event-list">'+yellow.map(b=>'<li>🟨 '+esc(b.player||'بازیکن نامشخص')+' <span class="event-team">('+esc(b.team||'')+')</span> · '+minute(b)+'</li>').join('')+'</ul>':'<p class="event-empty">کارت زردی ثبت نشد.</p>')+'</div><div class="match-detail"><h4>کارت قرمز</h4>'+(red.length?'<ul class="event-list">'+red.map(b=>'<li>🟥 '+esc(b.player||'بازیکن نامشخص')+' <span class="event-team">('+esc(b.team||'')+')</span> · '+minute(b)+(b.card==='YELLOW_RED'?' · اخراج با کارت زرد دوم':'')+'</li>').join('')+'</ul>':'<p class="event-empty">کارت قرمزی ثبت نشد.</p>')+'</div>';
-    return '<article class="news"><div class="cover"><span class="symbol">⚽</span><span class="tag">نتیجهٔ بازی</span></div><div class="newsbody"><div class="meta"><span>'+faDate(n.publishedAt)+'</span></div><h3>'+esc(n.title)+'</h3><p class="match-summary">'+esc(n.summary||'شرح اطلاعات ثبت‌شدهٔ این مسابقه در ادامه آمده است.')+'</p><div class="match-details"><div class="match-detail"><h4>گل‌زنان و لحظه‌های گل</h4>'+goalRows+'</div>'+bookingRows+'</div></div></article>';
-  }).join('');
-}
-async function loadFootball(){
-  const tablesRoot=$('#competitionStandings');
-  try{
-    const response=await fetch('./data/football.json?ts='+Date.now(),{cache:'no-store'});
-    if(!response.ok)throw new Error('اطلاعات جدول‌ها در دسترس نیست.');
-    const data=await response.json();
-    renderNews(data.news||[]);
-    const featured=$('#featuredMatch');
-    if(featured){const match=(data.news||[])[0];featured.textContent=match?('بازی مهم: '+match.title):'هنوز بازی مهمی برای نمایش ثبت نشده است.';}
-    tablesRoot.innerHTML='';
-    let tableCount=0;
-    for(const comp of (data.competitions||[])){
-      if(!comp.standingsAvailable)continue;
-      for(const table of (comp.standings||[])){
-        if(table.type!=='TOTAL'&&comp.standings.length>1)continue;
-        tableCount++;
-        tablesRoot.insertAdjacentHTML('beforeend',`<article class="standings-card"><button class="standings-toggle" type="button" aria-expanded="false" onclick="toggleStandings(this)"><span>${esc(comp.name)}</span></button>${renderTable(table)}</article>`);
-      }
-    }
-    if(!tableCount)tablesRoot.innerHTML='<div class="empty">جدولی برای نمایش در دسترس نیست.</div>';
-  }catch(error){
-    renderNews([]);
-    tablesRoot.innerHTML='<div class="empty">دریافت جدول‌ها فعلاً ممکن نیست؛ کمی بعد صفحه را تازه‌سازی کن.</div>';
-  }
-}
-loadFootball();
-const closeModal=$('#closeModal'),modalDone=$('#modalDone');if(closeModal)closeModal.onclick=()=>$('#modal').classList.remove('show');if(modalDone)modalDone.onclick=()=>$('#modal').classList.remove('show');const modal=$('#modal');if(modal)modal.onclick=e=>{if(e.target.id==='modal')modal.classList.remove('show')};
-</script></body></html>
+    return '<article class="news"><div class="cover"><span class="symbol">⚽</span><span class="tag">نتیجهٔ بازی</span></div><div class="newsbody"><div class="meta"><span>'+faDate(n.publishedAt)+'</span></div><h3>'+esc(n.title)+'</h3><p class="match-summary">'+esc(n.summary||'شرح اطلاعات ثبت‌شدهٔ این مسابقه در ادامه آمده است.')+'</p><div class="match-details">'+bookingRows+'</div>
