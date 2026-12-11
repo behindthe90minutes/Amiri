@@ -117,6 +117,8 @@ TEAM_NAME_FA = {
     "Liverpool": "لیورپول", "Arsenal": "آرسنال", "Barcelona": "بارسلونا", "Real Madrid": "رئال مادرید",
 }
 
+PLAYER_LEADER_FALLBACK_DATES = {code: "2026-12-07" for code in ("PL", "PD", "SA", "BL1", "FL1", "CL")}
+
 PLAYER_LEADERS_SEED = {
     "season": "2026/27",
     "updatedAt": "2026-12-11T00:00:00+00:00",
