@@ -121,7 +121,7 @@ function renderPlayerLeaders(data){
         const apps=p.appearances!=null?'<small>'+faNum(p.appearances)+' بازی</small>':'';
         return '<div class="leader-row"><span class="leader-rank">'+faNum(index+1)+'</span><div class="leader-player"><strong>'+esc(p.name||'')+'</strong><small>'+esc(p.team||'')+'</small></div><div class="leader-value"><strong>'+faNum(value)+'</strong><small>'+metric+'</small>'+apps+'</div></div>';
       }).join('');
-      return '<article class="leader-card"><div class="leader-card-head"><strong>'+esc(comp.name||'')+'</strong><small>آمار تا '+faDay(comp.statsUpdatedAt)+'</small></div><div class="leader-rows">'+rows+'</div><div class="leader-source"><a href="'+esc(comp.sourceUrl||'https://forepitch.com/')+'" target="_blank" rel="noopener noreferrer">منبع آمار ↗</a></div></article>';
+      return '<article class="leader-card"><div class="leader-card-head"><strong>'+esc(comp.name||'')+'</strong><small>آمار تا '+faDay(comp.statsUpdatedAt)+'</small></div><div class="leader-rows">'+rows+'</div></article>';
     }).join('')||'<div class="empty">آمار بازیکنان فعلاً در دسترس نیست.</div>';
   };
   renderBoard('topScorers','topScorers','گل');
