@@ -377,7 +377,7 @@ def refresh_player_leaders(existing):
                 print(f"Player leaders fallback retained for {page['code']}: no complete public table.")
                 continue
             previous = entries.get(page["code"], {})
-            source_date = _source_updated_date(page_html, previous.get("statsUpdatedAt") or "2026-12-07")
+            source_date = _source_updated_date(page_html, PLAYER_LEADER_FALLBACK_DATES[page["code"]])
             entries[page["code"]] = {
                 "code": page["code"],
                 "name": page["name"],
