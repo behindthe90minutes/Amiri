@@ -63,6 +63,22 @@ PLAYER_NAME_FA = {
     "Zlatko Tripić": "زلاتکو تریپیچ", "Ousmane Dembélé": "عثمان دمبله",
     "Bruno Fernandes": "برونو فرناندز", "Michael Olise": "مایکل اولیسه",
     "Younes Ebnoutalib": "یونس ابن‌طالب", "Nicola Füllkrug": "نیکلاس فولکروگ",
+
+    "Raphinha": "رافینیا", "Kylian Mbappé": "کیلیان امباپه", "Lamine Yamal": "لامین یامال",
+    "Yassir Zabiri": "یاسیر زبیری", "Javi Hernández": "خابی هرناندز", "Fermín López": "فرمین لوپس",
+    "Arda Güler": "آردا گولر", "Julián Álvarez": "خولیان آلوارز", "Alberto Moleiro": "آلبرتو مولیرو",
+    "Donyell Malen": "دونیل مالن", "Gustavo Varela": "گوستاوو وارلا", "Marcus Thuram": "مارکوس تورام",
+    "Nikola Krstović": "نیکولا کرستوویچ", "Mattia Zaccagni": "ماتیا زاکانی",
+    "Nicola Zalewski": "نیکولا زالفسکی", "Adrien Rabiot": "آدرین رابیو", "Andy Diouf": "اندی دیوف",
+    "Patrik Schick": "پاتریک شیک", "Niclas Füllkrug": "نیکلاس فولکروگ", "Phillip Tietz": "فیلیپ تییتس",
+    "Michael Olise": "مایکل اولیسه", "Antonio Nusa": "آنتونیو نوسا", "Fabian Rieder": "فابیان ریدر",
+    "Marco Grüll": "مارکو گرویل", "Estéban Lepaul": "استبان لوپول", "Lassine Sinayoko": "لاسین سینایوکو",
+    "Amine Gouiri": "امین گویری", "Elye Wahi": "الیه وهی", "Florian Thauvin": "فلوریان تاووین",
+    "Cristian Cásseres": "کریستیان کاسرس", "Anastasios Douvikas": "تاسوس دوویکاس",
+    "Luis Suárez": "لوئیس سوارز", "Nico Paz": "نیکو پاز", "Zlatko Tripić": "زلاتکو تریپیچ",
+    "Carlos Forbs": "کارلوس فوربس", "Brahim Díaz": "براهیم دیاز", "Younes Ebnoutalib": "یونس ابن‌طالب",
+    "Evanilson": "اوانلیسون", "Declan Rice": "دکلان رایس", "Florian Wirtz": "فلوریان ویرتز",
+    "Bruno Fernandes": "برونو فرناندز", "Javi Hernández": "خابی هرناندز",
 }
 
 TEAM_NAME_FA = {
@@ -81,6 +97,24 @@ TEAM_NAME_FA = {
     "Nice": "نیس", "Lens": "لانس", "Toulouse": "تولوز",
     "Como": "کومو", "Sporting CP": "اسپورتینگ", "Club Brugge": "کلوب بروژ",
     "Viking": "وایکینگ",
+
+    "Osasuna": "اوساسونا", "Frosinone": "فروزینونه", "Augsburg": "آگزبورگ",
+    "Eintracht Frankfurt": "آینتراخت فرانکفورت", "Racing Santander": "راسینگ سانتاندر",
+    "Racing de Santander": "راسینگ سانتاندر", "Bayer Leverkusen": "بایر لورکوزن",
+    "Freiburg": "فرایبورگ", "Borussia Dortmund": "بوروسیا دورتموند", "Werder Bremen": "وردربرمن",
+    "Mainz 05": "ماینتس", "Bayern München": "بایرن مونیخ", "RB Leipzig": "لایپزیگ",
+    "VfB Stuttgart": "اشتوتگارت", "1. FC Köln": "کلن", "Paderborn": "پادربورن",
+    "Paris Saint-Germain": "پاری‌سن‌ژرمن", "Auxerre": "اوسر", "Brest": "برست",
+    "Le Mans": "لو مان", "Angers": "آنژه", "Le Havre": "لو آور", "Strasbourg": "استراسبورگ",
+    "Monaco": "موناکو", "Lyon": "لیون", "Chelsea": "چلسی", "Hull City": "هال سیتی",
+    "Newcastle United": "نیوکاسل", "Brighton & Hove Albion": "برایتون", "Coventry City": "کاونتری",
+    "Fulham": "فولام", "Brentford": "برنتفورد", "Manchester United": "منچستریونایتد",
+    "Aston Villa": "استون ویلا", "Sporting CP": "اسپورتینگ", "Como": "کومو",
+    "Club Brugge": "کلوب بروژ", "Viking": "وایکینگ", "Lens": "لانس", "Nice": "نیس",
+    "Toulouse": "تولوز", "Rennes": "رن", "Paris FC": "پاری اف‌سی", "Marseille": "مارسی",
+    "Lazio": "لاتزیو", "Roma": "رم", "Monza": "مونتزا", "Inter": "اینتر",
+    "Atalanta": "آتالانتا", "Milan": "میلان", "Everton": "اورتون", "Leeds United": "لیدز یونایتد",
+    "Liverpool": "لیورپول", "Arsenal": "آرسنال", "Barcelona": "بارسلونا", "Real Madrid": "رئال مادرید",
 }
 
 PLAYER_LEADERS_SEED = {
@@ -265,14 +299,15 @@ def parse_player_stats_page(page_html):
             raw_name = row[player_idx].strip()
             if not raw_name or raw_name.lower() in ("player", "players"):
                 continue
-            raw_team = row[team_idx].split("·")[0].strip() if team_idx is not None and team_idx < len(row) else ""
+            player_name, embedded_team = _split_player_team(raw_name)
+            raw_team = row[team_idx].split("·")[0].strip() if team_idx is not None and team_idx < len(row) else embedded_team
             goals = _stat_int(row[goals_idx])
             assists = _stat_int(row[assists_idx])
             appearances = _stat_int(row[apps_idx]) if apps_idx is not None and apps_idx < len(row) else None
             if goals is None or assists is None:
                 continue
             item = {
-                "name": PLAYER_NAME_FA.get(raw_name, raw_name),
+                "name": player_name,
                 "team": TEAM_NAME_FA.get(raw_team, raw_team),
                 "goals": goals,
                 "assists": assists,
@@ -292,14 +327,28 @@ def parse_player_stats_page(page_html):
     return top_scorers, top_assists
 
 
-def _source_updated_date(page_html):
-    match = re.search(r"updated\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})", page_html, re.I)
+def _source_updated_date(page_html, fallback=None):
+    visible_text = re.sub(r"<[^>]+>", " ", page_html)
+    visible_text = re.sub(r"\s+", " ", visible_text)
+    match = re.search(r"updated\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})", visible_text, re.I)
     if not match:
-        return datetime.now(timezone.utc).date().isoformat()
+        return fallback
     try:
         return datetime.strptime(match.group(1), "%d %B %Y").date().isoformat()
     except ValueError:
-        return datetime.now(timezone.utc).date().isoformat()
+        return fallback
+
+
+def _split_player_team(raw_name):
+    combined = str(raw_name or "").strip()
+    base = combined.split("·", 1)[0].strip()
+    for english_name in sorted(PLAYER_NAME_FA, key=len, reverse=True):
+        if base.casefold().startswith(english_name.casefold()):
+            remainder = base[len(english_name):].strip(" -—|")
+            return PLAYER_NAME_FA[english_name], TEAM_NAME_FA.get(remainder, remainder)
+    return PLAYER_NAME_FA.get(base, base), ""
+
+
 
 
 def load_existing_player_leaders():
@@ -328,12 +377,13 @@ def refresh_player_leaders(existing):
                 print(f"Player leaders fallback retained for {page['code']}: no complete public table.")
                 continue
             previous = entries.get(page["code"], {})
+            source_date = _source_updated_date(page_html, previous.get("statsUpdatedAt") or "2026-12-07")
             entries[page["code"]] = {
                 "code": page["code"],
                 "name": page["name"],
                 "source": "Forepitch",
                 "sourceUrl": page["url"],
-                "statsUpdatedAt": _source_updated_date(page_html),
+                "statsUpdatedAt": source_date,
                 "topScorers": scorers,
                 "topAssists": assists,
             }
@@ -492,9 +542,9 @@ for competition in result["competitions"]:
                 minute_text += f"+{injury}"
             goal_events.append({
                 "minute": minute_text.translate(persian_digits),
-                "scorer": scorer.get("name") or "نامشخص",
+                "scorer": PLAYER_NAME_FA.get(scorer.get("name") or "", scorer.get("name") or "نامشخص"),
                 "team": team_name,
-                "assist": assist.get("name") or None,
+                "assist": PLAYER_NAME_FA.get(assist.get("name") or "", assist.get("name") or None),
                 "type": event.get("type") or "REGULAR",
             })
 
