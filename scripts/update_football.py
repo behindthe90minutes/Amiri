@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Refresh trigger: 2026-12-11
 """دریافت برنامه‌ها و جدول‌های فوتبال بدون نمایش کلید دسترسی."""
 import json
 import os
