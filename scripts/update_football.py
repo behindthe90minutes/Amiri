@@ -8,6 +8,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -25,6 +26,329 @@ COMPETITIONS = [
     {"code": "FL1", "name": "لیگ یک فرانسه", "standings": True},
     {"code": "CL", "name": "لیگ قهرمانان اروپا", "standings": False},
 ]
+
+
+PLAYER_LEADER_PAGES = [
+    {"code": "PL", "name": "لیگ برتر انگلیس", "url": "https://forepitch.com/football/premier-league/players/"},
+    {"code": "PD", "name": "لالیگا", "url": "https://forepitch.com/football/la-liga/players/"},
+    {"code": "SA", "name": "سری آ", "url": "https://forepitch.com/football/serie-a/players/"},
+    {"code": "BL1", "name": "بوندس‌لیگا", "url": "https://forepitch.com/football/bundesliga/players/"},
+    {"code": "FL1", "name": "لیگ یک فرانسه", "url": "https://forepitch.com/football/ligue-1/players/"},
+    {"code": "CL", "name": "لیگ قهرمانان اروپا", "url": "https://forepitch.com/football/champions-league/players/"},
+]
+
+PLAYER_NAME_FA = {
+    "Erling Haaland": "ارلینگ هالند", "Dominic Calvert-Lewin": "دومینیک کالورت‌لوین",
+    "Thierno Barry": "تیِرنو باری", "Alexander Isak": "الکساندر ایساک",
+    "Evanilson": "اوانلیسون", "Declan Rice": "دکلان رایس", "Florian Wirtz": "فلوریان ویرتز",
+    "Raphinha": "رافینیا", "Kylian Mbappé": "کیلیان امباپه", "Lamine Yamal": "لامین یامال",
+    "Yassir Zabiri": "یاسیر زبیری", "Javi Hernández": "خابی هرناندز",
+    "Alberto Moleiro": "آلبرتو مولیرو", "A. Moleiro": "آلبرتو مولیرو",
+    "Arda Güler": "آردا گولر", "Julián Álvarez": "خولیان آلوارز", "J.alvarez": "خولیان آلوارز",
+    "Fermín López": "فرمین لوپس", "Fermin": "فرمین لوپس",
+    "Donyell Malen": "دونیل مالن", "Gustavo Varela": "گوستاوو وارلا",
+    "Marcus Thuram": "مارکوس تورام", "Nikola Krstović": "نیکولا کرستوویچ",
+    "Mattia Zaccagni": "ماتیا زاکانی", "Nicola Zalewski": "نیکولا زالفسکی",
+    "Adrien Rabiot": "آدرین رابیو", "Andy Diouf": "اندی دیوف",
+    "Patrik Schick": "پاتریک شیک", "Niclas Füllkrug": "نیکلاس فولکروگ",
+    "Phillip Tietz": "فیلیپ تییتس", "Harry Kane": "هری کین",
+    "Antonio Nusa": "آنتونیو نوسا", "Marco Grüll": "مارکو گرویل",
+    "Fabian Rieder": "فابیان ریدر", "Estéban Lepaul": "استبان لوپول",
+    "Lassine Sinayoko": "لاسین سینایوکو", "Amine Gouiri": "امین گویری",
+    "Elye Wahi": "الیه وهی", "Florian Thauvin": "فلوریان تاووین",
+    "Cristian Cásseres": "کریستیان کاسرس", "Nico Paz": "نیکو پاز",
+    "Tasos Douvikas": "تاسوس دوویکاس", "Anastasios Douvikas": "تاسوس دوویکاس",
+    "Luis Suárez": "لوئیس سوارز", "Nicolò Tresoldi": "نیکولو تریسولدی",
+    "Brahim Díaz": "براهیم دیاز", "Carlos Forbs": "کارلوس فوربس",
+    "Zlatko Tripić": "زلاتکو تریپیچ", "Ousmane Dembélé": "عثمان دمبله",
+    "Bruno Fernandes": "برونو فرناندز", "Michael Olise": "مایکل اولیسه",
+    "Younes Ebnoutalib": "یونس ابن‌طالب", "Nicola Füllkrug": "نیکلاس فولکروگ",
+}
+
+TEAM_NAME_FA = {
+    "Manchester City": "منچسترسیتی", "Leeds United": "لیدز یونایتد",
+    "Everton": "اورتون", "Liverpool": "لیورپول", "Arsenal": "آرسنال",
+    "AFC Bournemouth": "بورنموث", "Barcelona": "بارسلونا",
+    "Real Madrid": "رئال مادرید", "Racing Santander": "راسینگ سانتاندر",
+    "Racing de Santander": "راسینگ سانتاندر", "Espanyol": "اسپانیول",
+    "Villarreal": "ویارئال", "Atlético Madrid": "اتلتیکو مادرید",
+    "Atletico Madrid": "اتلتیکو مادرید", "Roma": "رم", "Monza": "مونتزا",
+    "Inter": "اینتر", "Atalanta": "آتالانتا", "Lazio": "لاتزیو",
+    "Milan": "میلان", "Bayer Leverkusen": "بایر لورکوزن",
+    "Werder Bremen": "وردربرمن", "Mainz 05": "ماینتس",
+    "Bayern München": "بایرن مونیخ", "RB Leipzig": "لایپزیگ",
+    "Rennes": "رن", "Paris FC": "پاری اف‌سی", "Marseille": "مارسی",
+    "Nice": "نیس", "Lens": "لانس", "Toulouse": "تولوز",
+    "Como": "کومو", "Sporting CP": "اسپورتینگ", "Club Brugge": "کلوب بروژ",
+    "Viking": "وایکینگ",
+}
+
+PLAYER_LEADERS_SEED = {
+    "season": "2026/27",
+    "updatedAt": "2026-12-11T00:00:00+00:00",
+    "source": "Forepitch",
+    "competitions": [
+        {
+            "code": "PL", "name": "لیگ برتر انگلیس", "source": "Forepitch",
+            "sourceUrl": "https://forepitch.com/football/premier-league/players/",
+            "statsUpdatedAt": "2026-12-10",
+            "topScorers": [
+                {"name": "ارلینگ هالند", "team": "منچسترسیتی", "goals": 12, "appearances": 14},
+                {"name": "دومینیک کالورت‌لوین", "team": "لیدز یونایتد", "goals": 8, "appearances": 14},
+                {"name": "تیِرنو باری", "team": "اورتون", "goals": 7, "appearances": 14},
+                {"name": "الکساندر ایساک", "team": "لیورپول", "goals": 7, "appearances": 13},
+            ],
+            "topAssists": [
+                {"name": "دکلان رایس", "team": "آرسنال", "assists": 6, "appearances": 13},
+                {"name": "اوانلیسون", "team": "بورنموث", "assists": 5, "goals": 6, "appearances": 14},
+                {"name": "فلوریان ویرتز", "team": "لیورپول", "assists": 5, "goals": 3, "appearances": 14},
+            ],
+        },
+        {
+            "code": "PD", "name": "لالیگا", "source": "Forepitch",
+            "sourceUrl": "https://forepitch.com/football/la-liga/players/",
+            "statsUpdatedAt": "2026-12-10",
+            "topScorers": [
+                {"name": "رافینیا", "team": "بارسلونا", "goals": 21, "appearances": 15},
+                {"name": "کیلیان امباپه", "team": "رئال مادرید", "goals": 14, "appearances": 16},
+                {"name": "لامین یامال", "team": "بارسلونا", "goals": 12, "appearances": 15},
+                {"name": "یاسیر زبیری", "team": "راسینگ سانتاندر", "goals": 12, "appearances": 15},
+            ],
+            "topAssists": [
+                {"name": "لامین یامال", "team": "بارسلونا", "assists": 11, "appearances": 15},
+                {"name": "خابی هرناندز", "team": "اسپانیول", "assists": 7, "appearances": 15},
+                {"name": "آلبرتو مولیرو", "team": "ویارئال", "assists": 6, "appearances": 15},
+                {"name": "آردا گولر", "team": "رئال مادرید", "assists": 6, "appearances": 16},
+                {"name": "خولیان آلوارز", "team": "اتلتیکو مادرید", "assists": 6, "appearances": 12},
+                {"name": "فرمین لوپس", "team": "بارسلونا", "assists": 6, "appearances": 13},
+            ],
+        },
+        {
+            "code": "SA", "name": "سری آ", "source": "Forepitch",
+            "sourceUrl": "https://forepitch.com/football/serie-a/players/",
+            "statsUpdatedAt": "2026-12-10",
+            "topScorers": [
+                {"name": "دونیل مالن", "team": "رم", "goals": 13, "appearances": 13},
+                {"name": "گوستاوو وارلا", "team": "مونتزا", "goals": 12, "appearances": 13},
+                {"name": "مارکوس تورام", "team": "اینتر", "goals": 9, "appearances": 13},
+                {"name": "نیکولا کرستوویچ", "team": "آتالانتا", "goals": 9, "appearances": 14},
+            ],
+            "topAssists": [
+                {"name": "ماتیا زاکانی", "team": "لاتزیو", "assists": 7, "appearances": 12},
+                {"name": "نیکولا زالفسکی", "team": "آتالانتا", "assists": 7, "appearances": 12},
+                {"name": "آدرین رابیو", "team": "میلان", "assists": 6, "appearances": 12},
+                {"name": "اندی دیوف", "team": "اینتر", "assists": 6, "appearances": 12},
+            ],
+        },
+        {
+            "code": "BL1", "name": "بوندس‌لیگا", "source": "Forepitch / Bundesliga",
+            "sourceUrl": "https://www.bundesliga.com/en/bundesliga/stats/players/",
+            "statsUpdatedAt": "2026-12-11",
+            "topScorers": [
+                {"name": "پاتریک شیک", "team": "بایر لورکوزن", "goals": 13, "appearances": 12},
+                {"name": "نیکلاس فولکروگ", "team": "وردربرمن", "goals": 11, "appearances": 12},
+                {"name": "فیلیپ تییتس", "team": "ماینتس", "goals": 8, "appearances": 12},
+            ],
+            "topAssists": [
+                {"name": "هری کین", "team": "بایرن مونیخ", "assists": 7},
+                {"name": "آنتونیو نوسا", "team": "لایپزیگ", "assists": 7},
+                {"name": "مارکو گرویل", "team": "وردربرمن", "assists": 6, "appearances": 10},
+            ],
+        },
+        {
+            "code": "FL1", "name": "لیگ یک فرانسه", "source": "Forepitch",
+            "sourceUrl": "https://forepitch.com/football/ligue-1/players/",
+            "statsUpdatedAt": "2026-12-11",
+            "topScorers": [
+                {"name": "استبان لوپول", "team": "رن", "goals": 11, "appearances": 10},
+                {"name": "لاسین سینایوکو", "team": "پاری اف‌سی", "goals": 9, "appearances": 12},
+                {"name": "امین گویری", "team": "مارسی", "goals": 9, "appearances": 13},
+                {"name": "الیه وهی", "team": "نیس", "goals": 9, "appearances": 12},
+            ],
+            "topAssists": [
+                {"name": "فلوریان تاووین", "team": "لانس", "assists": 9, "appearances": 13},
+                {"name": "کریستیان کاسرس", "team": "تولوز", "assists": 6, "appearances": 13},
+                {"name": "لاسین سینایوکو", "team": "پاری اف‌سی", "assists": 5, "appearances": 12},
+                {"name": "امین گویری", "team": "مارسی", "assists": 4, "appearances": 13},
+            ],
+        },
+        {
+            "code": "CL", "name": "لیگ قهرمانان اروپا", "source": "Forepitch / UEFA",
+            "sourceUrl": "https://www.uefa.com/uefachampionsleague/news/02a9-218f8e669a0a-debba167a199-1000--champions-league-top-scorer-kylian-mbappe-leads-erling-haal/",
+            "statsUpdatedAt": "2026-12-09",
+            "topScorers": [
+                {"name": "کیلیان امباپه", "team": "رئال مادرید", "goals": 8, "appearances": 6},
+                {"name": "تاسوس دوویکاس", "team": "کومو", "goals": 6, "appearances": 6},
+                {"name": "ارلینگ هالند", "team": "منچسترسیتی", "goals": 6, "appearances": 5},
+                {"name": "لوئیس سوارز", "team": "اسپورتینگ", "goals": 6, "appearances": 6},
+                {"name": "نیکولو تریسولدی", "team": "کلوب بروژ", "goals": 6, "appearances": 6},
+            ],
+            "topAssists": [
+                {"name": "نیکو پاز", "team": "کومو", "assists": 5},
+                {"name": "آردا گولر", "team": "رئال مادرید", "assists": 5},
+                {"name": "براهیم دیاز", "team": "رئال مادرید", "assists": 4},
+                {"name": "کارلوس فوربس", "team": "کلوب بروژ", "assists": 4},
+                {"name": "زلاتکو تریپیچ", "team": "وایکینگ", "assists": 4},
+                {"name": "لامین یامال", "team": "بارسلونا", "assists": 4},
+            ],
+        },
+    ],
+}
+
+class StatsTableParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tables = []
+        self.table_depth = 0
+        self.current_table = None
+        self.current_row = None
+        self.current_cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            if self.table_depth == 0:
+                self.current_table = []
+            self.table_depth += 1
+        elif self.table_depth and tag == "tr" and self.current_row is None:
+            self.current_row = []
+        elif self.table_depth and tag in ("td", "th") and self.current_row is not None:
+            self.current_cell = []
+
+    def handle_data(self, data):
+        if self.current_cell is not None:
+            self.current_cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.current_cell is not None and self.current_row is not None:
+            self.current_row.append(" ".join(" ".join(self.current_cell).split()))
+            self.current_cell = None
+        elif tag == "tr" and self.current_row is not None:
+            if self.current_row and any(self.current_row):
+                self.current_table.append(self.current_row)
+            self.current_row = None
+        elif tag == "table" and self.table_depth:
+            self.table_depth -= 1
+            if self.table_depth == 0 and self.current_table is not None:
+                self.tables.append(self.current_table)
+                self.current_table = None
+
+
+def _stat_int(value):
+    match = re.search(r"\d+", str(value or ""))
+    return int(match.group()) if match else None
+
+
+def parse_player_stats_page(page_html):
+    parser = StatsTableParser()
+    parser.feed(page_html)
+    top_scorers, top_assists = [], []
+    combined_rows = []
+    for table in parser.tables:
+        header_index = None
+        player_idx = goals_idx = assists_idx = team_idx = apps_idx = None
+        for ri, row in enumerate(table[:4]):
+            labels = [re.sub(r"[^a-z]", "", cell.lower()) for cell in row]
+            p = next((i for i, label in enumerate(labels) if label in ("player", "players", "name")), None)
+            g = next((i for i, label in enumerate(labels) if label in ("goals", "goal", "g")), None)
+            a = next((i for i, label in enumerate(labels) if label in ("assists", "assist", "a")), None)
+            if p is not None and g is not None and a is not None:
+                header_index, player_idx, goals_idx, assists_idx = ri, p, g, a
+                team_idx = next((i for i, label in enumerate(labels) if label in ("team", "club")), None)
+                apps_idx = next((i for i, label in enumerate(labels) if label in ("apps", "appearances", "played")), None)
+                break
+        if header_index is None:
+            continue
+        rows = []
+        for row in table[header_index + 1:]:
+            if max(player_idx, goals_idx, assists_idx) >= len(row):
+                continue
+            raw_name = row[player_idx].strip()
+            if not raw_name or raw_name.lower() in ("player", "players"):
+                continue
+            raw_team = row[team_idx].split("·")[0].strip() if team_idx is not None and team_idx < len(row) else ""
+            goals = _stat_int(row[goals_idx])
+            assists = _stat_int(row[assists_idx])
+            appearances = _stat_int(row[apps_idx]) if apps_idx is not None and apps_idx < len(row) else None
+            if goals is None or assists is None:
+                continue
+            item = {
+                "name": PLAYER_NAME_FA.get(raw_name, raw_name),
+                "team": TEAM_NAME_FA.get(raw_team, raw_team),
+                "goals": goals,
+                "assists": assists,
+            }
+            if appearances is not None:
+                item["appearances"] = appearances
+            rows.append(item)
+        if not rows:
+            continue
+        combined_rows = rows
+        if assists_idx < goals_idx:
+            top_assists = sorted(rows, key=lambda x: (x["assists"], x["goals"]), reverse=True)[:6]
+        else:
+            top_scorers = sorted(rows, key=lambda x: (x["goals"], x["assists"]), reverse=True)[:6]
+    if not top_assists and combined_rows:
+        top_assists = sorted(combined_rows, key=lambda x: (x["assists"], x["goals"]), reverse=True)[:6]
+    return top_scorers, top_assists
+
+
+def _source_updated_date(page_html):
+    match = re.search(r"updated\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})", page_html, re.I)
+    if not match:
+        return datetime.now(timezone.utc).date().isoformat()
+    try:
+        return datetime.strptime(match.group(1), "%d %B %Y").date().isoformat()
+    except ValueError:
+        return datetime.now(timezone.utc).date().isoformat()
+
+
+def load_existing_player_leaders():
+    try:
+        with open("data/football.json", encoding="utf-8") as file:
+            return json.load(file).get("playerLeaders")
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return None
+
+
+def refresh_player_leaders(existing):
+    if not existing:
+        existing = json.loads(json.dumps(PLAYER_LEADERS_SEED, ensure_ascii=False))
+    entries = {item.get("code"): item for item in existing.get("competitions", [])}
+    refreshed = 0
+    for page in PLAYER_LEADER_PAGES:
+        try:
+            request = Request(page["url"], headers={
+                "User-Agent": "Mozilla/5.0 (compatible; BehindThe90Minutes/1.0)",
+                "Accept": "text/html,application/xhtml+xml",
+            })
+            with urlopen(request, timeout=20) as response:
+                page_html = response.read().decode("utf-8", "replace")
+            scorers, assists = parse_player_stats_page(page_html)
+            if len(scorers) < 3 or len(assists) < 3:
+                print(f"Player leaders fallback retained for {page['code']}: no complete public table.")
+                continue
+            previous = entries.get(page["code"], {})
+            entries[page["code"]] = {
+                "code": page["code"],
+                "name": page["name"],
+                "source": "Forepitch",
+                "sourceUrl": page["url"],
+                "statsUpdatedAt": _source_updated_date(page_html),
+                "topScorers": scorers,
+                "topAssists": assists,
+            }
+            refreshed += 1
+        except (HTTPError, URLError, TimeoutError, UnicodeDecodeError) as exc:
+            print(f"Player leaders fallback retained for {page['code']}: {str(exc)[:180]}")
+    existing["competitions"] = [
+        entries.get(page["code"], next((item for item in PLAYER_LEADERS_SEED["competitions"] if item["code"] == page["code"]), {}))
+        for page in PLAYER_LEADER_PAGES
+    ]
+    if refreshed:
+        existing["updatedAt"] = datetime.now(timezone.utc).isoformat()
+    print(f"Player leaderboards refreshed from public stats pages: {refreshed}/{len(PLAYER_LEADER_PAGES)}.")
+    return existing
+
 
 now = datetime.now(timezone.utc)
 date_from = (now - timedelta(days=7)).date().isoformat()
@@ -64,6 +388,7 @@ result = {
     "dateTo": date_to,
     "competitions": [],
     "news": [],
+    "playerLeaders": refresh_player_leaders(load_existing_player_leaders()),
 }
 
 for comp in COMPETITIONS:
